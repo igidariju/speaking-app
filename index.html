@@ -331,13 +331,29 @@ function pickVoice() {
   for (const p of [/natural/i, /samantha/i, /google us english/i, /aria|jenny/i, /daniel/i, /karen|moira/i]) { const v = vs.find(v => p.test(v.name)); if (v) return v; }
   return vs[0];
 }
-function say(slow) {
-  const text = cur().plain;
-  if (tts) { tts.speak(text, {rate: slow ? .75 : 1, language: 'en'}).catch(() => {}); return; }
-  if (!window.speechSynthesis) { setStatus('This browser has no voice output.'); return; }
-  speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); const v = pickVoice(); if (v) u.voice = v; u.lang = v ? v.lang : 'en-US'; u.rate = slow ? .72 : .95; speechSynthesis.speak(u);
+const IDLE = 'Listen, then tap the mic and repeat.';
+async function say(slow) {
+  const text = cur().plain; setStatus('Playing…');
+  if (tts) { try { await tts.speak(text, {rate: slow ? .75 : 1, language: 'en'}); setStatus(IDLE); return; } catch (e) { if (e && e.code === 'viewer_stopped') return; } }
+  browserSay(text, slow, 0);
 }
-const setStatus = t => { $('status').textContent = t; };
+function browserSay(text, slow, attempt) {
+  const ss = window.speechSynthesis;
+  if (!ss || !window.SpeechSynthesisUtterance) { sayFailed(); return; }
+  if (ss.speaking || ss.pending) ss.cancel();
+  const u = new SpeechSynthesisUtterance(text), en = ss.getVoices().filter(v => /^en[-_]/i.test(v.lang));
+  const v = attempt === 0 ? pickVoice() : attempt === 1 ? (en.find(v => v.localService && /^en[-_]US/i.test(v.lang)) || en.find(v => v.localService)) : null;
+  if (v) u.voice = v; u.lang = v ? v.lang : 'en-US'; u.rate = slow ? .72 : .95;
+  let started = false, over = false;
+  const retry = () => { if (over) return; over = true; if (attempt < 2) browserSay(text, slow, attempt + 1); else sayFailed(); };
+  u.onstart = () => { started = true; setStatus('Playing…'); };
+  u.onend = () => { if (!started) retry(); else { over = true; setStatus(IDLE); } };
+  u.onerror = e => { if (e.error === 'interrupted' || e.error === 'canceled') { over = true; return; } if (e.error === 'not-allowed') { over = true; sayFailed(); return; } retry(); };
+  window._utt = u; ss.speak(u);
+  setTimeout(() => { if (!started && !ss.speaking) retry(); }, 2500);
+}
+function sayFailed() { setStatus('The voice could not play in this browser. Check your volume and silent switch, or open the app in Safari or Chrome on your phone.'); }
+function setStatus(t) { $('status').textContent = t; }
 
 // ---------- recording ----------
 let mode = inFrame ? 'frame' : 'live', recState = 'idle', job = null;
@@ -412,7 +428,7 @@ $('file').addEventListener('change', async e => {
 $('play').addEventListener('click', () => say(false));
 $('slow').addEventListener('click', () => say(true));
 $('hide').addEventListener('click', () => { hidden = !hidden; $('hide').setAttribute('aria-pressed', hidden); $('hide').textContent = hidden ? 'Show text' : 'Hide text'; render(); });
-const go = p => { pos = (p + list.length) % list.length; last = null; setStatus('Listen, then tap the mic and repeat.'); render(); save(); };
+const go = p => { pos = (p + list.length) % list.length; last = null; setStatus(IDLE); render(); save(); };
 $('next').addEventListener('click', () => go(pos + 1));
 $('prev').addEventListener('click', () => go(pos - 1));
 $('rand').addEventListener('click', () => go(Math.floor(Math.random() * list.length)));
