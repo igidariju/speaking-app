@@ -5,5 +5,5 @@ A phone-first English speaking practice app. It plays a natural everyday sentenc
 - **Clear words**: speech recognition checks which words came through.
 - **Intonation**: your pitch line is compared with a model melody (stress and rising/falling endings).
 
-Open the GitHub Pages site on your phone in Chrome (Android) or Safari (iPhone) and allow the microphone.
+Open https://igidariju.github.io/speaking-app/ on your phone in Chrome (Android) or Safari (iPhone) and allow the microphone.
 Everything runs in the browser; no audio leaves your device except what the browser's own speech recognition sends.
