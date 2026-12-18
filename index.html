@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Say it like a native</title>
+<meta name="claude:search" content="A phone-first English speaking practice app. It plays a natural everyday English sentence, you repeat it, and it scores how clearly your words came through and how closely your pitch melody follows the model intonation. Shows the model melody as a line with stressed words marked, like a shadowing or pronunciation coach.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b1020);--ink:light-dark(#14161f,#eef1f7);--mute:light-dark(#5b6170,#9aa3b5);--line:light-dark(#e3e6ee,#232a3d);--card:light-dark(#f4f6fb,#131a2c);--field:light-dark(#2a6df4,#1d4cc4);--acc:#ff7a1a;--ok:light-dark(#0a8a4a,#3fd08a);--warn:light-dark(#b85a00,#ffa45c);--bad:light-dark(#cf2b2b,#ff7070)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;color:inherit;cursor:pointer;border:0;border-radius:999px;min-height:44px;padding:0 18px;font-weight:600}
+button:focus-visible,label:focus-within{outline:3px solid var(--acc);outline-offset:2px}
+.wrap{max-width:680px;margin:0 auto;padding:0 18px}
+.band{background:var(--field);color:#fff;padding:14px 0 22px}
+.top{display:flex;justify-content:space-between;align-items:center;font-family:Outfit,sans-serif}
+.logo{font-size:20px;font-weight:700}
+#prog{opacity:.85;font-size:14px}
+.scroll{overflow-x:auto;display:flex;gap:8px;padding:12px 0 4px;scrollbar-width:none}
+.scroll button{flex:none;background:rgba(255,255,255,.16);color:#fff;font-weight:500;min-height:38px;font-size:15px}
+.scroll button[aria-pressed=true]{background:#fff;color:var(--field)}
+.sit{margin:16px 0 2px;font-size:14px;opacity:.85}
+h1{font:600 clamp(30px,8vw,44px)/1.12 Outfit,sans-serif;margin:0 0 8px;letter-spacing:-.01em}
+h1.hid span{filter:blur(9px)}
+h1 .sec{font-weight:700}
+h1 .nuc{color:#fff;text-decoration:underline 4px var(--acc);text-underline-offset:6px;font-weight:700}
+#note{margin:0 0 16px;opacity:.9;font-size:15px}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.band .row button{background:#fff;color:var(--field)}
+.band .row button.ghost{background:rgba(255,255,255,.16);color:#fff}
+main{padding-bottom:40px}
+.rec{display:flex;flex-direction:column;align-items:center;padding:22px 0 8px;text-align:center}
+.mic{width:84px;height:84px;padding:0;background:var(--acc);color:#fff;display:grid;place-items:center;box-shadow:0 6px 20px rgba(255,122,26,.35)}
+.mic svg{width:36px;height:36px}
+.mic.on{background:var(--bad);animation:pulse 1.2s infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 14px rgba(207,43,43,.15)}}
+@media(prefers-reduced-motion:reduce){.mic.on{animation:none}}
+#status{margin:10px 0 0;color:var(--mute);min-height:1.55em}
+#heardLive{margin:2px 0 0;font-weight:500;min-height:1.55em}
+.upl{display:inline-flex;align-items:center;gap:6px;margin-top:10px;color:var(--field);font-weight:600;font-size:15px;cursor:pointer;min-height:44px}
+.upl input{position:absolute;opacity:0;width:1px;height:1px}
+h2{font:600 19px/1.2 Outfit,sans-serif;margin:22px 0 6px}
+.chartbox{background:var(--card);border-radius:16px;padding:10px 6px 4px;margin-top:6px}
+#chart{width:100%;height:200px;display:block}
+.cap{font-size:14px;color:var(--mute);margin:6px 4px 0}
+.scores{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px}
+.scores div{background:var(--card);border-radius:14px;padding:10px 12px}
+.scores b{display:block;font:700 30px/1.1 Outfit,sans-serif}
+.scores span{font-size:13px;color:var(--mute)}
+#words{font:500 21px/1.7 Outfit,sans-serif;margin:4px 0}
+#words span{padding:1px 5px;border-radius:6px;margin-right:2px}
+.w-ok{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+.w-close{background:color-mix(in srgb,var(--warn) 18%,transparent);color:var(--warn)}
+.w-miss{background:color-mix(in srgb,var(--bad) 14%,transparent);color:var(--bad);text-decoration:line-through}
+#heard{color:var(--mute);font-size:15px;margin:0}
+#tips{padding-left:20px;margin:6px 0}
+#tips li{margin:6px 0}
+.nav{display:flex;gap:8px;margin-top:22px}
+.nav button{background:var(--card)}
+.nav #next{flex:1;background:var(--ink);color:var(--bg)}
+.foot{font-size:13px;color:var(--mute);margin-top:22px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header class="band">
+ <div class="wrap">
+  <div class="top"><span class="logo">Say it</span><span id="prog"></span></div>
+  <nav id="cats" class="scroll" aria-label="Topics"></nav>
+  <p id="sit" class="sit"></p>
+  <h1 id="sent"></h1>
+  <p id="note"></p>
+  <div class="row">
+   <button id="play">▶ Listen</button>
+   <button id="slow" class="ghost">Slow</button>
+   <button id="hide" class="ghost" aria-pressed="false">Hide text</button>
+  </div>
+ </div>
+</header>
+<main class="wrap">
+ <section class="rec">
+  <button id="mic" class="mic" aria-label="Record yourself"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 15a3.5 3.5 0 0 0 3.5-3.5v-6a3.5 3.5 0 1 0-7 0v6A3.5 3.5 0 0 0 12 15Zm6-3.5a1 1 0 1 0-2 0 4 4 0 0 1-8 0 1 1 0 1 0-2 0 6 6 0 0 0 5 5.9V20H8.5a1 1 0 1 0 0 2h7a1 1 0 1 0 0-2H13v-2.6a6 6 0 0 0 5-5.9Z"/></svg></button>
+  <p id="status">Listen, then tap the mic and repeat.</p>
+  <p id="heardLive"></p>
+  <label id="upl" class="upl" hidden>Check intonation from a voice recording <input type="file" id="file" accept="audio/*"></label>
+ </section>
+
+ <h2>Sentence melody</h2>
+ <div class="chartbox"><svg id="chart" role="img" aria-label="Pitch of the model sentence and your attempt"></svg></div>
+ <p class="cap" id="chartcap">The blue line is the model melody. The big jump is the word natives stress most.</p>
+
+ <section id="res" hidden>
+  <div class="scores">
+   <div><b id="sAll">–</b><span>Overall</span></div>
+   <div><b id="sClar">–</b><span>Clear words</span></div>
+   <div><b id="sInt">–</b><span>Intonation</span></div>
+  </div>
+  <h2>Words</h2>
+  <p id="words"></p>
+  <p id="heard"></p>
+  <h2>What to try next</h2>
+  <ul id="tips"></ul>
+ </section>
+
+ <div class="nav"><button id="prev" aria-label="Previous sentence">‹ Back</button><button id="rand">Shuffle</button><button id="next">Next sentence ›</button></div>
+ <p class="foot">Clear words come from speech recognition, so it shows how understandable you were, not every sound. Intonation compares the shape of your pitch with a model melody for the sentence. Your best scores are kept on this device only.</p>
+</main>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+// * = main (nuclear) stress, ^ = other stressed words. e: f = falling end, r = rising, fr = fall-rise
+const DATA = [
+ ['Small talk','Meeting a friend',"Hey, how's it *going?",'f','A casual "How are you?". The voice falls at the end.'],
+ ['Small talk','Bumping into an old friend',"^Long time no *see!",'f','Fixed phrase. Hit "see" hard and let it drop.'],
+ ['Small talk','Catching up',"What have you been *up to lately?",'f','Stress "up". "Lately" stays low and quiet.'],
+ ['Small talk','Meeting someone new',"It's ^nice to *meet you.",'f','"Meet" carries the main stress; "you" is light.'],
+ ['Small talk','Answering "How are you?"',"Not ^bad, how about *you?",'r','Turning the question back. A light rise sounds friendly.'],
+ ['Small talk','Saying goodbye',"Have a ^good *weekend!",'f','A warm goodbye on a Friday.'],
+ ['Small talk','Leaving',"*See you later.",'f','"See" is strong, "you later" runs together: "SEE-ya-later".'],
+ ['Café','Ordering',"Could I ^get a ^large *latte, please?",'r','Polite request. The rise makes it sound soft, not demanding.'],
+ ['Café','Finishing a meal',"Could we ^get the *check, please?",'r','"Check" in the US, "bill" in the UK.'],
+ ['Café','Finding a seat',"Is this ^seat *taken?",'r','Yes/no question, so the voice goes up.'],
+ ['Café','Ordering like a friend',"I'll ^have the *same.",'f','"Same" gets the stress because it is the new information.'],
+ ['Café','Staff asking you',"For ^here or to *go?",'f','A choice question: up on "here", down on "go".'],
+ ['Café','Asking about the menu',"Do you have any ^vegetarian *options?",'r','Stress on "OP-tions", first syllable.'],
+ ['Work','Buying time',"Let me get *back to you on that.",'f','"Back" is the key word. "To you on that" is quick and low.'],
+ ['Work','Asking a colleague',"Could you ^send me the *file?",'r','Polite request with a gentle rise.'],
+ ['Work','Messaging before a meeting',"I'm ^running a bit *late.",'f','"Running a bit" links together: "runnin-a-bit".'],
+ ['Work','Not hearing clearly',"^Sorry, could you *repeat that?",'r','"re-PEAT" has stress on the second syllable.'],
+ ['Work','Agreeing in a meeting',"That makes *sense.",'f','Short and falling. Sounds sure and calm.'],
+ ['Work','Promising an update',"I'll ^keep you *posted.",'f','Means "I will tell you when there is news".'],
+ ['Work','Scheduling',"Does ^that ^work for *you?",'r','A friendly check. Rise on "you".'],
+ ['Shopping','Browsing in a shop',"I'm ^just *looking, thanks.",'f','Polite way to say you do not need help yet.'],
+ ['Shopping','Trying clothes',"Do you have this in a ^smaller *size?",'r','Stress "smaller" a little and "size" most.'],
+ ['Shopping','Asking the price',"How ^much is *this?",'f','Wh-question, so the voice falls.'],
+ ['Shopping','At the till',"Can I ^pay by *card?",'r','"Can I" shrinks to "c\'n I".'],
+ ['Travel','Asking the way',"Excuse me, how do I ^get to the *station?",'f','"STA-tion", stress on the first syllable.'],
+ ['Travel','Checking distance',"Is it within ^walking *distance?",'r','"Walking distance" is a set phrase.'],
+ ['Travel','At the platform',"What ^time does it *leave?",'f','Wh-question with a fall on "leave".'],
+ ['Travel','Needing help',"I ^think I'm *lost.",'f','Honest and simple. Fall on "lost".'],
+ ['Reactions','Hearing a good plan',"That ^sounds *great!",'f','Big jump on "great" shows real enthusiasm.'],
+ ['Reactions','Strong agreement',"I ^couldn't agree *more.",'f','Means "I agree completely".'],
+ ['Reactions','Polite doubt',"I'm not *sure about that.",'fr','The dip and rise at the end sounds polite, not rude.'],
+ ['Reactions','Surprise',"No *way!",'f','Long, high "way" that falls steeply.'],
+ ['Reactions','Fixing a misunderstanding',"That's ^not what I *meant.",'f','Keep it calm: fall on "meant".'],
+ ['Reactions','Accepting a point',"*Fair enough.",'f','Stress "fair", not "enough".'],
+ ['Reactions','Not a simple answer',"It de*pends.",'fr','Fall-rise invites "on what?".'],
+ ['Plans','Inviting someone',"Are you ^free on *Saturday?",'r','"SAT-ur-day", stress on the first syllable.'],
+ ['Plans','Returning a call',"^Sorry, I ^missed your *call.",'f','Fall on "call".'],
+ ['Plans','Busy right now',"Can I ^call you *back?",'r','"Call you back" runs together.'],
+ ['Plans','Suggesting a meetup',"We should ^grab *coffee sometime.",'f','"Grab coffee" is casual for "have coffee".'],
+ ['Plans','Picking a time',"What ^time works for *you?",'f','Wh-question, so a fall on "you".'],
+ ['Plans','On the way',"I'll be ^there in *ten minutes.",'f','Stress the number. "Minutes" is quick.'],
+ ['Plans','Agreeing to a plan',"Sounds like a *plan.",'f','Very common casual "OK, let\'s do it".']
+];
+const CATS = ['All', ...new Set(DATA.map(d => d[0]))];
+const syl = w => { w = w.toLowerCase().replace(/[^a-z]/g,''); if (w.length <= 3) return 1; w = w.replace(/(?:[^laeiouy]es|ed|[^laeiouy]e)$/,'').replace(/^y/,''); const m = w.match(/[aeiouy]{1,2}/g); return Math.max(1, m ? m.length : 1); };
+const SENT = DATA.map(([c,s,t,e,n], id) => {
+  const w = t.split(' ').map(tok => { const m = tok.includes('*') ? 2 : tok.startsWith('^') ? 1 : 0; const txt = tok.replace(/[*^]/g,''); return {txt, m, n: syl(txt)}; });
+  const S = w.reduce((a,x) => a + x.n, 0); let acc = 0;
+  w.forEach(x => { x.t0 = acc / S; acc += x.n; x.t1 = acc / S; x.tc = (x.t0 + x.t1) / 2; });
+  return {id, c, s, e, n, w, syl: S, plain: w.map(x => x.txt).join(' ')};
+});
+
+// ---------- model melody ----------
+function modelContour(s, N = 60) {
+  const W = s.w.map(x => ({...x, txt: x.txt.replace(/[,.!?]/g, '')})), decl = t => 1 - 2 * t, nuc = W.find(x => x.m === 2) || W[W.length - 1];
+  const k = [[0, decl(0)]];
+  for (const x of W) { if (x.t0 >= nuc.t0) break; if (x.m === 1) k.push([x.t0, decl(x.t0)], [x.tc, decl(x.tc) + 2.5], [x.t1, decl(x.t1) + .5]); }
+  const b = decl(nuc.t0), tl = nuc.t1 - nuc.t0;
+  if (s.e === 'f') k.push([nuc.t0, b], [nuc.t0 + tl * .4, b + 4.5], [Math.min(1, nuc.t1 + .03), b - 3], [1, b - 4.5]);
+  else if (s.e === 'r') k.push([nuc.t0, b + .5], [nuc.t0 + tl * .4, b - 1.5], [1, b + 5]);
+  else { const lo = (nuc.tc + 1) / 2; k.push([nuc.t0, b], [nuc.t0 + tl * .3, b + 3.5], [lo, b - 2], [1, b + 2]); }
+  k.sort((a, c) => a[0] - c[0]);
+  const P = [k[0]]; for (const p of k.slice(1)) if (p[0] > P[P.length - 1][0] + .002) P.push(p); else P[P.length - 1] = p;
+  const out = []; let j = 0;
+  for (let i = 0; i < N; i++) {
+    const t = (i + .5) / N; while (j < P.length - 2 && P[j + 1][0] < t) j++;
+    const [t0, v0] = P[j], [t1, v1] = P[Math.min(j + 1, P.length - 1)];
+    const u = t1 > t0 ? Math.min(1, Math.max(0, (t - t0) / (t1 - t0))) : 0;
+    out.push(v0 + (v1 - v0) * (1 - Math.cos(Math.PI * u)) / 2);
+  }
+  return center(out);
+}
+const mean = a => a.reduce((x, y) => x + y, 0) / a.length;
+const center = a => { const m = mean(a); return a.map(v => v - m); };
+const quant = (a, q) => { const s = [...a].sort((x, y) => x - y); return s[Math.min(s.length - 1, Math.floor(q * s.length))]; };
+
+// ---------- pitch tracking (YIN) ----------
+function pitchTrack(x, sr) {
+  const f = Math.max(1, Math.round(sr / 16000)), r = sr / f, n = Math.floor(x.length / f), y = new Float32Array(n);
+  for (let i = 0; i < n; i++) { let s = 0; for (let j = 0; j < f; j++) s += x[i * f + j]; y[i] = s / f; }
+  const W = Math.round(r * .04), hop = Math.round(r * .01), tmin = Math.floor(r / 420), tmax = Math.ceil(r / 70);
+  const d = new Float32Array(tmax + 2), fr = [];
+  for (let s = 0; s + W + tmax < n; s += hop) {
+    let e = 0; for (let i = 0; i < W; i++) e += y[s + i] * y[s + i];
+    const rms = Math.sqrt(e / W); let f0 = 0;
+    if (rms > 1e-4) {
+      let run = 0; d[0] = 1;
+      for (let t = 1; t <= tmax + 1; t++) { let sum = 0; for (let i = 0; i < W; i++) { const df = y[s + i] - y[s + i + t]; sum += df * df; } run += sum; d[t] = run ? sum * t / run : 1; }
+      let best = -1;
+      for (let t = tmin; t <= tmax; t++) if (d[t] < .2) { while (t + 1 <= tmax && d[t + 1] < d[t]) t++; best = t; break; }
+      if (best > 0) { const a = d[best - 1], b = d[best], c = d[best + 1], den = a - 2 * b + c, sh = den ? (a - c) / (2 * den) : 0; f0 = r / (best + sh); }
+    }
+    fr.push({t: s / r, rms, f0});
+  }
+  const top = quant(fr.map(q => q.rms), .95) || 0;
+  const v = fr.map(q => (q.f0 && q.rms > top * .12) ? q.f0 : 0);
+  const voiced = v.filter(Boolean); if (voiced.length < 8) return null;
+  const med = quant(voiced, .5);
+  for (let i = 0; i < v.length; i++) if (v[i]) { if (v[i] > med * 1.75) v[i] /= 2; else if (v[i] < med * .58) v[i] *= 2; }
+  const sm = v.map((q, i) => { if (!q) return 0; const w = v.slice(Math.max(0, i - 2), i + 3).filter(Boolean).sort((a, b) => a - b); return w[w.length >> 1]; });
+  const idx = sm.map((q, i) => q ? i : -1).filter(i => i >= 0), a = idx[0], b = idx[idx.length - 1];
+  return {f: sm.slice(a, b + 1).map(q => q ? 12 * Math.log2(q / med) : null), dur: (b - a) * hop / r, voicedShare: idx.length / (b - a + 1)};
+}
+function toBins(f, N = 60) {
+  const sum = new Array(N).fill(0), cnt = new Array(N).fill(0);
+  f.forEach((v, i) => { if (v == null) return; const k = Math.min(N - 1, Math.floor(i / f.length * N)); sum[k] += v; cnt[k]++; });
+  let o = sum.map((s, i) => cnt[i] ? s / cnt[i] : null);
+  const first = o.findIndex(v => v != null); for (let i = 0; i < first; i++) o[i] = o[first];
+  for (let i = 1; i < N; i++) if (o[i] == null) { let j = i; while (j < N && o[j] == null) j++; const a = o[i - 1], b = j < N ? o[j] : a; for (let k = i; k < j; k++) o[k] = a + (b - a) * (k - i + 1) / (j - i + 1); i = j; }
+  o = o.map((v, i) => (o[Math.max(0, i - 1)] + v + o[Math.min(N - 1, i + 1)]) / 3);
+  return center(o);
+}
+const pearson = (a, b) => { let n = 0, x = 0, y = 0; for (let i = 0; i < a.length; i++) { n += a[i] * b[i]; x += a[i] * a[i]; y += b[i] * b[i]; } return x && y ? n / Math.sqrt(x * y) : 0; };
+const endSlope = a => { const N = a.length; return mean(a.slice(N - 5)) - mean(a.slice(Math.floor(N * .7), Math.floor(N * .8))); };
+const clamp = v => Math.max(0, Math.min(1, v));
+
+function judgeIntonation(s, tr) {
+  const tgt = modelContour(s), u = toBins(tr.f), N = u.length, tips = [];
+  const sw = s.w.map(x => ({...x, txt: x.txt.replace(/[,.!?]/g, '')})), nuc = sw.find(x => x.m === 2) || sw[sw.length - 1];
+  const r = pearson(u, tgt), s1 = clamp((r + .1) / .85);
+  const ur = quant(u, .9) - quant(u, .1), trg = quant(tgt, .9) - quant(tgt, .1), ratio = ur / trg, s2 = ratio < .7 ? clamp(ratio / .7) : ratio > 2.2 ? .8 : 1;
+  const us = endSlope(u), ts = endSlope(tgt), endOk = Math.sign(us) === Math.sign(ts) && Math.abs(us) > .8, s3 = endOk ? 1 : Math.sign(us) === Math.sign(ts) ? .6 : .2;
+  if (!endOk) tips.push(s.e === 'f' ? `Your voice ${us > .8 ? 'went up' : 'stayed level'} at the end. This one falls: let "${nuc.txt}" drop down and finish low.`
+    : s.e === 'r' ? `Let your voice rise at the end of "${sw[sw.length - 1].txt}". The rise makes it sound like a friendly question.`
+    : `Dip on "${nuc.txt}" and come back up a little at the very end. That sounds polite and unfinished.`);
+  if (ratio < .6) tips.push(`Your pitch was quite flat. Say "${nuc.txt}" higher, louder and a bit longer than the other words.`);
+  if (s.e !== 'r') {
+    const pk = u.slice(0, Math.floor(N * .92)).reduce((bi, v, i, a) => v > a[bi] ? i : bi, 0) / N, pw = sw.find(x => pk >= x.t0 && pk < x.t1);
+    if (pw && pw !== nuc && Math.abs(pk - nuc.tc) > .18) tips.push(`Your highest note landed on "${pw.txt}". Natives put the main stress on "${nuc.txt}".`);
+  }
+  const expect = s.syl * .2, pace = tr.dur / expect;
+  if (pace > 1.6) tips.push('A little slow. Natives link the small words together; try saying it in one breath.');
+  else if (pace < .6) tips.push('Quite fast. Slow down slightly so every stressed word is clear.');
+  return {score: Math.round(100 * (.5 * s1 + .25 * s2 + .25 * s3)), u, tips};
+}
+
+// ---------- word matching ----------
+const NUM = {'10': 'ten', '1': 'one', '2': 'two', ok: 'okay'};
+const toks = t => t.toLowerCase().replace(/[’‘]/g, "'").replace(/[^a-z0-9' ]/g, ' ').split(/\s+/).filter(Boolean).map(w => NUM[w] || w);
+const lev = (a, b) => { const d = Array.from({length: a.length + 1}, (_, i) => [i]); for (let j = 1; j <= b.length; j++) d[0][j] = j; for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); return d[a.length][b.length]; };
+function judgeWords(s, heard) {
+  const T = toks(s.plain), H = toks(heard), n = T.length, m = H.length;
+  const cost = (a, b) => { a = a.replace(/'/g, ''); b = b.replace(/'/g, ''); return a === b ? 0 : lev(a, b) / Math.max(a.length, b.length) <= .34 ? .5 : 1.2; };
+  const D = Array.from({length: n + 1}, (_, i) => Array.from({length: m + 1}, (_, j) => i + j));
+  for (let i = 1; i <= n; i++) for (let j = 1; j <= m; j++) D[i][j] = Math.min(D[i - 1][j] + 1, D[i][j - 1] + 1, D[i - 1][j - 1] + cost(T[i - 1], H[j - 1]));
+  const st = new Array(n).fill('miss'); let i = n, j = m;
+  while (i > 0 && j > 0) { const c = cost(T[i - 1], H[j - 1]); if (D[i][j] === D[i - 1][j - 1] + c) { st[i - 1] = c === 0 ? 'ok' : c === .5 ? 'close' : 'miss'; i--; j--; } else if (D[i][j] === D[i - 1][j] + 1) i--; else j--; }
+  const ok = st.filter(x => x === 'ok').length, cl = st.filter(x => x === 'close').length;
+  const tips = [], bad = s.w.filter((_, k) => st[k] !== 'ok').map(x => `"${x.txt.replace(/[,.!?]/g, '')}"`);
+  if (bad.length) tips.push(`The app didn't clearly catch ${bad.slice(0, 3).join(', ')}. Say ${bad.length > 1 ? 'them' : 'it'} slowly once, then again at full speed.`);
+  return {score: Math.max(0, Math.round(100 * (ok + .5 * cl) / n - 4 * Math.max(0, m - n))), st, tips};
+}
+
+// ---------- state ----------
+let cat = 'All', list = SENT, pos = 0, hidden = false, last = null, best = {};
+try { best = JSON.parse(localStorage.getItem('sayit-best') || '{}'); } catch {}
+const cur = () => list[pos];
+
+function render() {
+  const s = cur();
+  $('cats').innerHTML = CATS.map(c => `<button aria-pressed="${c === cat}" data-c="${c}">${c}</button>`).join('');
+  $('prog').textContent = `${pos + 1} of ${list.length}` + (best[s.id] != null ? ` · best ${best[s.id]}` : '');
+  $('sit').textContent = s.s;
+  $('sent').innerHTML = s.w.map(x => `<span class="${['', 'sec', 'nuc'][x.m]}">${x.txt}</span>`).join(' ');
+  $('sent').classList.toggle('hid', hidden && !(last && last.id === s.id));
+  $('note').textContent = s.n;
+  $('res').hidden = !(last && last.id === s.id && (last.words || last.into));
+  $('heardLive').textContent = '';
+  draw();
+}
+
+// ---------- chart ----------
+function draw() {
+  const svg = $('chart'), s = cur(), w = svg.clientWidth || 320, h = 200, top = 16, bot = 52, L = 10, R = 46;
+  const tgt = modelContour(s), you = last && last.id === s.id && last.into ? last.into.u : null;
+  const all = tgt.concat(you || []), lo = Math.min(...all) - 1, hi = Math.max(...all) + 1;
+  const X = t => L + t * (w - L - R), Y = v => top + (hi - v) / (hi - lo) * (h - top - bot);
+  const path = a => a.map((v, i) => `${i ? 'L' : 'M'}${X((i + .5) / a.length).toFixed(1)},${Y(v).toFixed(1)}`).join('');
+  const field = getComputedStyle(document.body).getPropertyValue('--field'), acc = '#ff7a1a', mute = 'var(--mute)';
+  let g = '';
+  s.w.forEach((x, k) => { if (x.m === 2) g += `<rect x="${X(x.t0)}" y="${top - 6}" width="${X(x.t1) - X(x.t0)}" height="${h - top - bot + 12}" fill="${acc}" opacity=".1" rx="6"/>`; });
+  g += `<path d="${path(tgt)}" fill="none" stroke="${field}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" opacity="${you ? .55 : 1}"/>`;
+  g += `<text x="${X(1) + 6}" y="${Y(tgt[tgt.length - 1]) + 5}" font-size="13" font-weight="600" fill="${field}">Model</text>`;
+  if (you) { g += `<path d="${path(you)}" fill="none" stroke="${acc}" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>`; const yy = Y(you[you.length - 1]) + 5, ym = Y(tgt[tgt.length - 1]) + 5; g += `<text x="${X(1) + 6}" y="${Math.abs(yy - ym) < 15 ? ym + (yy >= ym ? 15 : -15) : yy}" font-size="13" font-weight="600" fill="${acc}">You</text>`; }
+  s.w.forEach((x, k) => { const y = h - bot + 22 + (k % 2) * 18; g += `<text x="${X(x.tc)}" y="${y}" text-anchor="middle" font-size="13" font-weight="${x.m ? 700 : 400}" fill="${x.m === 2 ? acc : 'currentColor'}">${x.txt.replace(/[,.!?]/g, '')}</text>`; });
+  svg.setAttribute('viewBox', `0 0 ${w} ${h}`); svg.innerHTML = g;
+  $('chartcap').textContent = you ? 'Orange is your voice. Try to match the rises and falls of the blue model, especially on the highlighted word.' : 'The blue line is the model melody. The highlighted word gets the biggest pitch movement.';
+}
+const ro = new ResizeObserver(() => draw()); ro.observe($('chart'));
+
+// ---------- results ----------
+function showResults() {
+  const s = cur(); if (!last || last.id !== s.id) return;
+  const W = last.words, I = last.into;
+  $('sClar').textContent = W ? W.score : '–';
+  $('sInt').textContent = I ? I.score : '–';
+  const parts = [W && W.score, I && I.score].filter(v => v != null), all = parts.length ? Math.round(mean(parts)) : null;
+  $('sAll').textContent = all ?? '–';
+  $('words').innerHTML = s.w.map((x, k) => `<span class="${W ? 'w-' + W.st[k] : ''}">${x.txt}</span>`).join(' ');
+  $('words').style.opacity = W ? 1 : .5;
+  $('heard').textContent = W ? (last.heard ? `The app heard: “${last.heard}”` : 'No words were heard.') : 'Word check needs live recording.';
+  const tips = [...(W ? W.tips : []), ...(I ? I.tips : [])];
+  if (!I && W) tips.push(intoHint());
+  if (!tips.length) tips.push(hidden ? 'Excellent. Move on to the next sentence.' : 'Very close to the model. Try it again with the text hidden, from memory.');
+  $('tips').innerHTML = tips.slice(0, 4).map(t => `<li>${t.replace(/[<>&]/g, '')}</li>`).join('');
+  if (all != null && (best[s.id] == null || all > best[s.id])) { best[s.id] = all; try { localStorage.setItem('sayit-best', JSON.stringify(best)); } catch {} }
+  render();
+}
+
+// ---------- speaking (model voice) ----------
+let tts = null, dict = null;
+const inFrame = (() => { try { return self !== top; } catch { return true; } })();
+function pickVoice() {
+  const vs = (window.speechSynthesis?.getVoices() || []).filter(v => /^en[-_](US|GB)/i.test(v.lang));
+  for (const p of [/natural/i, /samantha/i, /google us english/i, /aria|jenny/i, /daniel/i, /karen|moira/i]) { const v = vs.find(v => p.test(v.name)); if (v) return v; }
+  return vs[0];
+}
+function say(slow) {
+  const text = cur().plain;
+  if (tts) { tts.speak(text, {rate: slow ? .75 : 1, language: 'en'}).catch(() => {}); return; }
+  if (!window.speechSynthesis) { setStatus('This browser has no voice output.'); return; }
+  speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); const v = pickVoice(); if (v) u.voice = v; u.lang = v ? v.lang : 'en-US'; u.rate = slow ? .72 : .95; speechSynthesis.speak(u);
+}
+const setStatus = t => { $('status').textContent = t; };
+
+// ---------- recording ----------
+let mode = inFrame ? 'frame' : 'live', recState = 'idle', job = null;
+const intoHint = () => mode === 'live' ? 'Intonation could not be measured this time. Speak a little louder, close to the phone.' : 'To check intonation here, record yourself with your phone\'s voice recorder and upload it below.';
+
+function setMic(on) { $('mic').classList.toggle('on', on); $('mic').setAttribute('aria-label', on ? 'Stop recording' : 'Record yourself'); }
+
+function startLive() {
+  const s = cur(), j = {s, heard: '', chunks: [], done: false};
+  job = j; recState = 'rec'; setMic(true); setStatus('Listening… say the sentence, then tap to stop.'); $('heardLive').textContent = '';
+  const AC = window.AudioContext || window.webkitAudioContext; j.ctx = new AC();
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (SR) {
+    const r = new SR(); j.rec = r; r.lang = 'en-US'; r.interimResults = true; r.continuous = false; r.maxAlternatives = 1;
+    r.onresult = e => { let t = ''; for (const x of e.results) t += x[0].transcript; j.heard = t; $('heardLive').textContent = t; };
+    r.onend = () => { j.recEnded = true; if (recState === 'rec' && job === j) setTimeout(() => stopLive(j), 350); };
+    r.onerror = e => { j.recErr = e.error; };
+    try { r.start(); } catch { j.rec = null; }
+  }
+  navigator.mediaDevices.getUserMedia({audio: {echoCancellation: false, noiseSuppression: false, autoGainControl: false}}).then(st => {
+    if (j.done) { st.getTracks().forEach(t => t.stop()); return; }
+    j.stream = st; j.ctx.resume();
+    const src = j.ctx.createMediaStreamSource(st), p = j.ctx.createScriptProcessor(4096, 1, 1), z = j.ctx.createGain(); z.gain.value = 0;
+    p.onaudioprocess = e => j.chunks.push(new Float32Array(e.inputBuffer.getChannelData(0)));
+    src.connect(p); p.connect(z); z.connect(j.ctx.destination); j.proc = p;
+  }).catch(e => { j.micErr = e.name; if (!j.rec) { recState = 'idle'; setMic(false); setStatus('The microphone was blocked. Allow mic access for this page and try again.'); } });
+  j.timer = setTimeout(() => stopLive(j), 10000);
+}
+async function stopLive(j) {
+  if (j.done) return; j.done = true; clearTimeout(j.timer); recState = 'busy'; setMic(false); setStatus('Checking…');
+  if (j.rec && !j.recEnded) { try { j.rec.stop(); } catch {} await new Promise(r => { const t = setTimeout(r, 1500); j.rec.addEventListener('end', () => { clearTimeout(t); r(); }); }); }
+  try { j.proc && j.proc.disconnect(); } catch {} j.stream && j.stream.getTracks().forEach(t => t.stop());
+  const sr = j.ctx.sampleRate; try { j.ctx.close(); } catch {}
+  const len = j.chunks.reduce((a, c) => a + c.length, 0), x = new Float32Array(len); let o = 0; for (const c of j.chunks) { x.set(c, o); o += c.length; }
+  finish(j.s, j.rec || j.recErr ? j.heard : null, len ? pitchTrack(x, sr) : null);
+}
+function finish(s, heard, track) {
+  recState = 'idle';
+  if (!last || last.id !== s.id) last = {id: s.id};
+  if (heard != null) { last.heard = heard.trim(); last.words = judgeWords(s, last.heard); }
+  if (track) last.into = judgeIntonation(s, track);
+  setStatus(heard == null && !track ? 'Nothing was recorded. Try again a little louder.' : 'Tap the mic to try again, or move on.');
+  showResults();
+}
+
+// dictation inside Claude (words only)
+function startDict() {
+  const s = cur(), j = {s, heard: '', partial: '', done: false}; job = j; recState = 'rec'; setMic(true); setStatus('Listening… tap to stop.');
+  dict.start().catch(e => { recState = 'idle'; setMic(false); setStatus(e && e.code === 'not_granted' ? 'Microphone access was declined.' : 'Could not start listening. Tap to try again.'); });
+}
+function stopDict() { recState = 'busy'; setMic(false); setStatus('Checking…'); dict.stop().catch(() => {}).finally(() => { if (job && !job.done) { job.done = true; finish(job.s, (job.heard + ' ' + job.partial).trim(), null); } }); }
+function wireDict() {
+  let idle = null;
+  dict.onPartial(({text}) => { if (!job) return; job.partial = text; $('heardLive').textContent = (job.heard + ' ' + text).trim(); clearTimeout(idle); });
+  dict.onFinal(({text}) => { if (!job) return; job.heard = (job.heard + ' ' + text).trim(); job.partial = ''; $('heardLive').textContent = job.heard; clearTimeout(idle); idle = setTimeout(() => { if (recState === 'rec') stopDict(); }, 1300); });
+  dict.onState(({state}) => { if (state === 'idle' && recState === 'rec' && job && !job.done) { job.done = true; setMic(false); finish(job.s, job.heard, null); } });
+}
+
+// ---------- events ----------
+$('mic').addEventListener('click', () => {
+  if (recState === 'busy') return;
+  if (mode === 'live') { if (recState === 'rec') stopLive(job); else { window.speechSynthesis?.cancel(); startLive(); } return; }
+  if (!dict) { setStatus('Live recording is not available here. Upload a voice recording below to check intonation.'); return; }
+  if (recState === 'rec') stopDict(); else { tts?.stop?.(); startDict(); }
+});
+$('file').addEventListener('change', async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return; const s = cur(); setStatus('Analysing your recording…');
+  try { const AC = window.AudioContext || window.webkitAudioContext, ctx = new AC(); const buf = await ctx.decodeAudioData(await f.arrayBuffer()); const tr = pitchTrack(buf.getChannelData(0), buf.sampleRate); ctx.close();
+    if (!tr) { setStatus('No clear voice found in that recording.'); return; } finish(s, null, tr);
+  } catch { setStatus('That file could not be read. Try an MP3, M4A or WAV recording.'); }
+});
+$('play').addEventListener('click', () => say(false));
+$('slow').addEventListener('click', () => say(true));
+$('hide').addEventListener('click', () => { hidden = !hidden; $('hide').setAttribute('aria-pressed', hidden); $('hide').textContent = hidden ? 'Show text' : 'Hide text'; render(); });
+const go = p => { pos = (p + list.length) % list.length; last = null; setStatus('Listen, then tap the mic and repeat.'); render(); save(); };
+$('next').addEventListener('click', () => go(pos + 1));
+$('prev').addEventListener('click', () => go(pos - 1));
+$('rand').addEventListener('click', () => go(Math.floor(Math.random() * list.length)));
+$('cats').addEventListener('click', e => { const c = e.target.closest('button')?.dataset.c; if (!c) return; cat = c; list = c === 'All' ? SENT : SENT.filter(x => x.c === c); go(0); });
+addEventListener('keydown', e => { if (e.target.closest('button,input')) return; if (e.key === 'ArrowRight') go(pos + 1); if (e.key === 'ArrowLeft') go(pos - 1); });
+
+function save() { window.claude?.hot?.snapshot?.(() => ({cat, pos, hidden})); }
+function start(d) {
+  if (d && d.cat && CATS.includes(d.cat)) { cat = d.cat; list = cat === 'All' ? SENT : SENT.filter(x => x.c === cat); pos = Math.min(d.pos | 0, list.length - 1); hidden = !!d.hidden; $('hide').setAttribute('aria-pressed', hidden); $('hide').textContent = hidden ? 'Show text' : 'Hide text'; }
+  render(); save();
+}
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+window.speechSynthesis?.addEventListener?.('voiceschanged', () => {});
+
+if (mode === 'frame') {
+  $('upl').hidden = false;
+  window.claude?.use?.('tts').then(t => { tts = t; }).catch(() => {});
+  window.claude?.use?.('dictation').then(d => { dict = d; if (d) wireDict(); else setStatus('Listen, then upload a recording of yourself to check intonation.'); }).catch(() => {});
+}
+}
+</script>
+</body>
+</html>
