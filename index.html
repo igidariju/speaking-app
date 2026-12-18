@@ -77,6 +77,7 @@ h2{font:600 19px/1.2 Outfit,sans-serif;margin:22px 0 6px}
    <button id="play">▶ Listen</button>
    <button id="slow" class="ghost">Slow</button>
    <button id="hide" class="ghost" aria-pressed="false">Hide text</button>
+   <button id="voice" class="ghost" aria-label="Change voice">Voice: Emma</button>
   </div>
  </div>
 </header>
@@ -332,8 +333,19 @@ function pickVoice() {
   return vs[0];
 }
 const IDLE = 'Listen, then tap the mic and repeat.';
+const VOICES = [['af_heart', 'Emma'], ['am_michael', 'Michael']];
+let vi = 0, player = null;
+try { vi = +localStorage.getItem('sayit-voice') || 0; } catch {}
+function showVoice() { $('voice').textContent = 'Voice: ' + VOICES[vi][1]; }
 async function say(slow) {
   const text = cur().plain; setStatus('Playing…');
+  try {
+    if (player) player.pause();
+    player = new Audio(`audio/${VOICES[vi][0]}/${cur().id}.mp3`);
+    player.preservesPitch = true; player.webkitPreservesPitch = true; player.playbackRate = slow ? .75 : 1;
+    player.onended = () => setStatus(IDLE);
+    await player.play(); return;
+  } catch (e) {}
   if (tts) { try { await tts.speak(text, {rate: slow ? .75 : 1, language: 'en'}); setStatus(IDLE); return; } catch (e) { if (e && e.code === 'viewer_stopped') return; } }
   browserSay(text, slow, 0);
 }
@@ -415,7 +427,7 @@ function wireDict() {
 // ---------- events ----------
 $('mic').addEventListener('click', () => {
   if (recState === 'busy') return;
-  if (mode === 'live') { if (recState === 'rec') stopLive(job); else { window.speechSynthesis?.cancel(); startLive(); } return; }
+  player?.pause(); if (mode === 'live') { if (recState === 'rec') stopLive(job); else { window.speechSynthesis?.cancel(); startLive(); } return; }
   if (!dict) { setStatus('Live recording is not available here. Upload a voice recording below to check intonation.'); return; }
   if (recState === 'rec') stopDict(); else { tts?.stop?.(); startDict(); }
 });
@@ -425,6 +437,8 @@ $('file').addEventListener('change', async e => {
     if (!tr) { setStatus('No clear voice found in that recording.'); return; } finish(s, null, tr);
   } catch { setStatus('That file could not be read. Try an MP3, M4A or WAV recording.'); }
 });
+$('voice').addEventListener('click', () => { vi = (vi + 1) % VOICES.length; try { localStorage.setItem('sayit-voice', vi); } catch {} showVoice(); say(false); });
+showVoice();
 $('play').addEventListener('click', () => say(false));
 $('slow').addEventListener('click', () => say(true));
 $('hide').addEventListener('click', () => { hidden = !hidden; $('hide').setAttribute('aria-pressed', hidden); $('hide').textContent = hidden ? 'Show text' : 'Hide text'; render(); });
